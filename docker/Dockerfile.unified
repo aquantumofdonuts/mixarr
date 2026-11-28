@@ -173,11 +173,11 @@ pidfile=/var/run/supervisord.pid
 user=root
 
 [program:mariadb]
-command=/usr/bin/mysqld_safe --datadir=/data/mysql
+command=/usr/bin/mariadbd-safe --datadir=/data/mysql
 autostart=true
 autorestart=true
 priority=10
-; mysqld_safe ignores SIGTERM, so signal its process group to reach mariadbd
+; mariadbd-safe ignores SIGTERM, so signal its process group to reach mariadbd
 stopasgroup=true
 killasgroup=true
 stopwaitsecs=30
@@ -305,16 +305,16 @@ export DATABASE_URL="mysql://mixarr:${MYSQL_PASSWORD}@127.0.0.1:3306/mixarr"
 # -----------------------------------------------------------------------------
 if [ ! -d "/data/mysql/mysql" ]; then
     echo "Initializing MariaDB database..."
-    mysql_install_db --user=mysql --datadir=/data/mysql --auth-root-authentication-method=normal
+    mariadb-install-db --user=mysql --datadir=/data/mysql --auth-root-authentication-method=normal
     
     # Start MariaDB temporarily for setup
-    /usr/bin/mysqld_safe --datadir=/data/mysql &
+    /usr/bin/mariadbd-safe --datadir=/data/mysql &
     MYSQL_PID=$!
     
     # Wait for MariaDB to be ready
     echo "Waiting for MariaDB to start..."
     for i in $(seq 1 30); do
-        if mysqladmin ping -h 127.0.0.1 --silent 2>/dev/null; then
+        if mariadb-admin ping -h 127.0.0.1 --silent 2>/dev/null; then
             break
         fi
         sleep 1
@@ -322,7 +322,7 @@ if [ ! -d "/data/mysql/mysql" ]; then
     
     # Create database and user
     echo "Creating Mixarr database and user..."
-    mysql -u root <<-EOSQL
+    mariadb -u root <<-EOSQL
         CREATE DATABASE IF NOT EXISTS mixarr CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
         CREATE USER IF NOT EXISTS 'mixarr'@'127.0.0.1' IDENTIFIED BY '${MYSQL_PASSWORD}';
         CREATE USER IF NOT EXISTS 'mixarr'@'localhost' IDENTIFIED BY '${MYSQL_PASSWORD}';
@@ -332,7 +332,7 @@ if [ ! -d "/data/mysql/mysql" ]; then
 EOSQL
     
     # Stop temporary MariaDB
-    mysqladmin -u root shutdown
+    mariadb-admin -u root shutdown
     sleep 2
     echo "MariaDB initialized successfully"
 else
@@ -344,11 +344,11 @@ else
     if [ "$CREDS_FILE_IS_NEW" = "1" ]; then
         echo "Migrating database credentials to persisted creds file..."
         # Start MariaDB temporarily to rotate the password
-        /usr/bin/mysqld_safe --datadir=/data/mysql &
+        /usr/bin/mariadbd-safe --datadir=/data/mysql &
         MIGRATE_PID=$!
         DB_READY=0
         for i in $(seq 1 30); do
-            if mysqladmin ping -h 127.0.0.1 --silent 2>/dev/null; then
+            if mariadb-admin ping -h 127.0.0.1 --silent 2>/dev/null; then
                 DB_READY=1
                 break
             fi
@@ -358,16 +358,16 @@ else
             echo "ERROR: MariaDB did not become reachable for credential migration" >&2
             exit 1
         fi
-        if ! mysql -u root -e \
+        if ! mariadb -u root -e \
             "ALTER USER 'mixarr'@'127.0.0.1' IDENTIFIED BY '${MYSQL_PASSWORD}'; \
              ALTER USER 'mixarr'@'localhost' IDENTIFIED BY '${MYSQL_PASSWORD}'; \
              FLUSH PRIVILEGES;"; then
             echo "ERROR: Credential migration failed; database credentials were not rotated" >&2
-            mysqladmin -u root shutdown >/dev/null 2>&1 || true
+            mariadb-admin -u root shutdown >/dev/null 2>&1 || true
             sleep 2
             exit 1
         fi
-        mysqladmin -u root shutdown
+        mariadb-admin -u root shutdown
         sleep 2
         echo "Credential migration complete"
     fi
@@ -417,9 +417,9 @@ fi
 # Run database migrations before starting services (prevents API startup race)
 # -----------------------------------------------------------------------------
 echo "Running database migrations..."
-/usr/bin/mysqld_safe --datadir=/data/mysql &
+/usr/bin/mariadbd-safe --datadir=/data/mysql &
 for i in $(seq 1 30); do
-    if mysqladmin ping -h 127.0.0.1 --silent 2>/dev/null; then
+    if mariadb-admin ping -h 127.0.0.1 --silent 2>/dev/null; then
         break
     fi
     sleep 1
@@ -428,10 +428,10 @@ cd /app/api
 export REDIS_URL="redis://127.0.0.1:6379"
 if ! node dist/scripts/deploy-schema.js; then
     echo "ERROR: Schema deployment failed; refusing to start services" >&2
-    mysqladmin -u root shutdown 2>/dev/null || true
+    mariadb-admin -u root shutdown 2>/dev/null || true
     exit 1
 fi
-mysqladmin -u root shutdown 2>/dev/null || true
+mariadb-admin -u root shutdown 2>/dev/null || true
 sleep 2
 
 # -----------------------------------------------------------------------------
