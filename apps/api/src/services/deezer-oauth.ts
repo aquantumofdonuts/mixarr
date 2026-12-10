@@ -80,6 +80,43 @@ interface DeezerUser {
   country?: string;
 }
 
+async function deezerRequest<T>(endpoint: string, accessToken?: string): Promise<T> {
+  await rateLimit('deezer');
+
+  const url = new URL(`https://api.deezer.com${endpoint}`);
+  if (accessToken) url.searchParams.set('access_token', accessToken);
+
+  const response = await fetchWithTimeout(url.toString(), { timeout: API_TIMEOUT });
+
+  if (!response.ok) {
+    throw new Error(`Deezer API error: ${response.status} ${response.statusText}`);
+  }
+
+  const data = await response.json() as T & { error?: { type: string; message: string; code: number } };
+
+  if (data.error) {
+    throw new Error(data.error.message || 'Deezer API error');
+  }
+
+  return data;
+}
+
+export async function getDeezerPlaylistTracks(input: string | number, accessToken?: string): Promise<DeezerTrack[]> {
+  const value = String(input).trim();
+  const match = /^(?:https?:\/\/(?:www\.)?deezer\.com\/(?:[a-z]{2}\/)?playlist\/)?(\d+)\/?(?:[?#].*)?$/i.exec(value);
+  if (!match) throw new Error('Enter a Deezer playlist ID or a full deezer.com playlist URL.');
+  const playlistId = match[1];
+  const tracks: DeezerTrack[] = [];
+  const limit = 100;
+  for (;;) {
+    const page = await deezerRequest<{ data: DeezerTrack[]; next?: string }>(
+      `/playlist/${playlistId}/tracks?limit=${limit}&index=${tracks.length}`, accessToken,
+    );
+    tracks.push(...page.data);
+    if (!page.next || !page.data.length) return tracks;
+  }
+}
+
 export class DeezerOAuthService {
   private appId: string;
   private appSecret: string;
@@ -167,23 +204,7 @@ export class DeezerOAuthService {
       throw new Error('Not authenticated with Deezer');
     }
 
-    await rateLimit('deezer');
-
-    const url = `https://api.deezer.com${endpoint}${endpoint.includes('?') ? '&' : '?'}access_token=${this.tokens.accessToken}`;
-    
-    const response = await fetchWithTimeout(url, { timeout: API_TIMEOUT });
-
-    if (!response.ok) {
-      throw new Error(`Deezer API error: ${response.status} ${response.statusText}`);
-    }
-
-    const data = await response.json() as T & { error?: { type: string; message: string; code: number } };
-    
-    if (data.error) {
-      throw new Error(data.error.message || 'Deezer API error');
-    }
-
-    return data;
+    return deezerRequest<T>(endpoint, this.tokens.accessToken);
   }
 
   /**
@@ -321,19 +342,8 @@ export class DeezerOAuthService {
    * Get all tracks from a playlist
    */
   async getAllPlaylistTracks(playlistId: string): Promise<DeezerTrack[]> {
-    const tracks: DeezerTrack[] = [];
-    let index = 0;
-    const limit = 50;
-
-    for (;;) {
-      const response = await this.request<{ data: DeezerTrack[]; next?: string }>(`/playlist/${playlistId}/tracks?limit=${limit}&index=${index}`);
-      tracks.push(...response.data);
-      
-      if (!response.next || response.data.length < limit) break;
-      index += limit;
-    }
-
-    return tracks;
+    if (!this.tokens) throw new Error('Not authenticated with Deezer');
+    return getDeezerPlaylistTracks(playlistId, this.tokens.accessToken);
   }
 
   // FLOW (PERSONALIZED RECOMMENDATIONS)

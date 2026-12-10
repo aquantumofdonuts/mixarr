@@ -5,9 +5,9 @@
  * registered in the global strategy registry at module load time.
  *
  * Deezer has two classes of strategy:
- * - **Authenticated** (favorites, history, flow, playlist, playlists) –
+ * - **Authenticated** (favorites, history, flow, playlists) –
  *   require a Deezer OAuth connection with appId, appSecret, accessToken.
- * - **Public** (chart, genre, search) – call standalone public-API functions
+ * - **Public** (chart, genre, search, single public playlist) – call standalone public-API functions
  *   and need no connection at all.
  */
 
@@ -18,7 +18,7 @@ import {
   type StrategyContext,
   type ArtistToAdd,
 } from './types.js';
-import { DeezerOAuthService } from '../../services/deezer-oauth.js';
+import { DeezerOAuthService, getDeezerPlaylistTracks } from '../../services/deezer-oauth.js';
 import {
   getDeezerChartArtists,
   getDeezerGenreArtists,
@@ -102,8 +102,9 @@ const deezerFlow: SubscriptionStrategy = {
 /** deezer_playlist – unique artists from a single Deezer playlist. */
 const deezerPlaylist: SubscriptionStrategy = {
   async execute(context) {
-    const deezer = getDeezerService(context);
-    const tracks = await deezer.getAllPlaylistTracks(context.config.playlistId);
+    const config = context.connections.get('deezer')?.config;
+    const token = isDeezerConfig(config) ? config?.accessToken : undefined;
+    const tracks = await getDeezerPlaylistTracks(context.config.playlistId, token);
     return artistResult(
       extractArtistsFromTracks(tracks, `deezer-playlist-${context.config.playlistId}`),
     );

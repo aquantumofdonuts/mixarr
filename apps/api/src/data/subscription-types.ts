@@ -75,7 +75,7 @@ export const SUBSCRIPTION_TYPES: SubscriptionTypeMetadata[] = [
   { value: 'deezer_favorites', label: 'Deezer Favorites', icon: 'Music2', description: 'Your favorite tracks', warning: 'Requires Deezer OAuth app (currently unavailable)' },
   { value: 'deezer_history', label: 'Deezer History', icon: 'Music2', description: 'Your listening history', warning: 'Requires Deezer OAuth app (currently unavailable)' },
   { value: 'deezer_flow', label: 'Deezer Flow', icon: 'Radio', description: 'Your personalized Flow', warning: 'Requires Deezer OAuth app (currently unavailable)' },
-  { value: 'deezer_playlist', label: 'Deezer Playlist', icon: 'Music2', description: 'Artists from a playlist', warning: 'Requires Deezer OAuth app (currently unavailable)', requiredFields: [{ field: 'playlistId', label: 'Playlist ID' }] },
+  { value: 'deezer_playlist', label: 'Deezer Playlist', icon: 'Music2', description: 'Artists from a public playlist or an authorized private playlist', requiredFields: [{ field: 'playlistId', label: 'Playlist ID or URL' }] },
   { value: 'deezer_playlists', label: 'Deezer Playlists', icon: 'Music2', description: 'All your playlists', warning: 'Requires Deezer OAuth app (currently unavailable)' },
 
   // TIDAL

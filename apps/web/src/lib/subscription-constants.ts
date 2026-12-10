@@ -134,7 +134,7 @@ export const subscriptionTypes: SubscriptionTypeConfig[] = [
   { value: 'deezer_favorites', label: 'Deezer Favorites', icon: Music2, description: 'Your favorite tracks', warning: 'Requires Deezer OAuth app (currently unavailable)' },
   { value: 'deezer_history', label: 'Deezer History', icon: Music2, description: 'Your listening history', warning: 'Requires Deezer OAuth app (currently unavailable)' },
   { value: 'deezer_flow', label: 'Deezer Flow', icon: Radio, description: 'Your personalized Flow', warning: 'Requires Deezer OAuth app (currently unavailable)' },
-  { value: 'deezer_playlist', label: 'Deezer Playlist', icon: Music2, description: 'Artists from a playlist', warning: 'Requires Deezer OAuth app (currently unavailable)' },
+  { value: 'deezer_playlist', label: 'Deezer Playlist', icon: Music2, description: 'Artists from a public playlist or an authorized private playlist' },
   { value: 'deezer_playlists', label: 'Deezer Playlists', icon: Music2, description: 'All your playlists', warning: 'Requires Deezer OAuth app (currently unavailable)' },
 
   // TIDAL
@@ -192,7 +192,10 @@ export const presetCategories: PresetCategory[] = [
 export const scheduleOptions: ScheduleOption[] = [
   { value: '', label: 'Manual only' },
   { value: '0 0 * * *', label: 'Daily at midnight' },
-  { value: '0 0 * * 0', label: 'Weekly (Sunday)' },
+  ...['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((day, index) => ({
+    value: `0 0 * * ${index}`,
+    label: `Weekly (${day})`,
+  })),
   { value: '0 0 1 * *', label: 'Monthly (1st)' },
   { value: '0 */6 * * *', label: 'Every 6 hours' },
   { value: '0 */12 * * *', label: 'Every 12 hours' },
@@ -219,7 +222,7 @@ export const REQUIRED_FIELDS: Record<string, RequiredField[]> = {
   bandcamp_tag: [{ field: 'bandcampTag', label: 'Tag' }],
   bandcamp_new: [{ field: 'bandcampTag', label: 'Tag' }],
   tidal_playlist: [{ field: 'playlistId', label: 'Playlist ID' }],
-  deezer_playlist: [{ field: 'playlistId', label: 'Playlist ID' }],
+  deezer_playlist: [{ field: 'playlistId', label: 'Playlist ID or URL' }],
 };
 
 // ============================================================================

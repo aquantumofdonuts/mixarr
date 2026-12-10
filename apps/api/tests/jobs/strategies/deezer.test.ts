@@ -9,10 +9,12 @@ import { clearRegistry, getStrategy } from '../../../src/jobs/strategies/registr
 const mockGetAllFavoriteTracks = vi.fn();
 const mockGetAllListeningHistory = vi.fn();
 const mockGetFlow = vi.fn();
+const mockPlaylistTracks = vi.fn();
 const mockGetAllPlaylistTracks = vi.fn();
 const mockGetAllPlaylists = vi.fn();
 
 vi.mock('../../../src/services/deezer-oauth.js', () => ({
+  getDeezerPlaylistTracks: (...args: unknown[]) => mockPlaylistTracks(...args),
   DeezerOAuthService: function MockDeezerOAuthService() {
     return {
       getAllFavoriteTracks: mockGetAllFavoriteTracks,
@@ -226,7 +228,7 @@ describe('Deezer strategies', () => {
   // -----------------------------------------------------------------------
   describe('deezer_playlist', () => {
     it('returns unique artists from a single playlist', async () => {
-      mockGetAllPlaylistTracks.mockResolvedValue([
+      mockPlaylistTracks.mockResolvedValue([
         { artist: { name: 'PL Artist A' } },
         { artist: { name: 'PL Artist B' } },
       ]);
@@ -234,17 +236,18 @@ describe('Deezer strategies', () => {
       const strategy = getStrategy('deezer_playlist')!;
       const result = await strategy.execute(makeContext({ playlistId: '12345' }));
 
-      expect(mockGetAllPlaylistTracks).toHaveBeenCalledWith('12345');
+      expect(mockPlaylistTracks).toHaveBeenCalledWith('12345', 'token');
       expect(result.artists).toHaveLength(2);
       expect(result.artists[0]).toEqual({ name: 'PL Artist A', source: 'deezer-playlist-12345' });
       expect(result.artists[1]).toEqual({ name: 'PL Artist B', source: 'deezer-playlist-12345' });
     });
 
-    it('throws when no Deezer connection', async () => {
+    it('reads public playlists without an OAuth connection', async () => {
       const strategy = getStrategy('deezer_playlist')!;
-      await expect(strategy.execute(makePublicContext({ playlistId: '12345' }))).rejects.toThrow(
-        'No active Deezer connection',
-      );
+      mockPlaylistTracks.mockResolvedValue([{ artist: { name: 'Public Artist' } }]);
+      const result = await strategy.execute(makePublicContext({ playlistId: '12345' }));
+      expect(mockPlaylistTracks).toHaveBeenCalledWith('12345', undefined);
+      expect(result.artists[0].name).toBe('Public Artist');
     });
   });
 

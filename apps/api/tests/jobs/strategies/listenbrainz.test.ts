@@ -13,11 +13,13 @@ const mockGetFreshReleases = vi.fn();
 const mockGetLatestCreatedForYouPlaylist = vi.fn();
 const mockGetYearInMusic = vi.fn();
 const mockGetPlaylist = vi.fn();
+const mockConfigure = vi.fn();
 const mockGetArtistRadio = vi.fn();
 const mockGetLovedTracks = vi.fn();
 
 vi.mock('../../../src/services/listenbrainz.js', () => ({
-  ListenBrainzService: function MockListenBrainzService() {
+  ListenBrainzService: function MockListenBrainzService(...args: unknown[]) {
+    mockConfigure(...args);
     return {
       getUserTopArtists: mockGetUserTopArtists,
       getSimilarUsers: mockGetSimilarUsers,
@@ -485,6 +487,7 @@ describe('ListenBrainz strategies', () => {
       const strategy = getStrategy('listenbrainz_radio')!;
       const result = await strategy.execute(makeContext({ seedMbid: 'seed-1', mode: 'easy' }));
 
+      expect(mockConfigure).toHaveBeenCalledWith('testuser', 'test-token', undefined, undefined);
       expect(mockGetArtistRadio).toHaveBeenCalledWith('seed-1', 'easy');
       expect(result.artists).toHaveLength(2);
       expect(result.artists[0]).toEqual({ name: 'Radio Artist', mbid: 'mbid-r', source: 'listenbrainz-radio' });

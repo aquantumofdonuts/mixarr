@@ -641,6 +641,20 @@ describe('Settings API', () => {
       });
     });
 
+    it('routes bulk global updates to the admin handler', async () => {
+      const response = await request(buildApp('admin')).put('/global').send({ settings: { baseUrl: 'https://example.com' } });
+      expect(response.status).toBe(200);
+      expect(SettingsService.setGlobalSetting).toHaveBeenCalledWith('baseUrl', 'https://example.com');
+      expect(SettingsService.setUserSetting).not.toHaveBeenCalled();
+    });
+
+    it('denies bulk global updates from members', async () => {
+      const response = await request(buildApp('user')).put('/global').send({ settings: { baseUrl: 'https://example.com' } });
+      expect(response.status).toBe(403);
+      expect(SettingsService.setGlobalSetting).not.toHaveBeenCalled();
+      expect(SettingsService.setUserSetting).not.toHaveBeenCalled();
+    });
+
     describe('PUT /global/:key validation', () => {
       it('should reject a key longer than 100 characters', async () => {
         const longKey = 'a'.repeat(101);

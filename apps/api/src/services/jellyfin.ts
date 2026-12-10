@@ -199,7 +199,7 @@ export class JellyfinService {
 
     const response = await fetchWithTimeout(url.toString(), {
       headers: {
-        'X-Emby-Token': config.jellyfinApiKey,
+        Authorization: `MediaBrowser Token="${encodeURIComponent(config.jellyfinApiKey)}"`,
       },
     });
 

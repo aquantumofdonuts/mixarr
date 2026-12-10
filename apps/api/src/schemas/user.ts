@@ -8,6 +8,15 @@ export type UserRole = (typeof userRoles)[number];
 // Username regex pattern
 const usernameRegex = /^[a-zA-Z0-9_-]+$/;
 
+const optionalDisplayName = z.preprocess(
+  value => value === '' ? undefined : value,
+  z.string().min(1).max(100).optional(),
+);
+const optionalEmail = z.preprocess(
+  value => value === '' ? null : value,
+  z.string().email().nullable().optional(),
+);
+
 // Schema for POST /admin/users
 export const createUserSchema = z.object({
   username: z
@@ -16,8 +25,8 @@ export const createUserSchema = z.object({
     .max(50)
     .regex(usernameRegex, 'Username can only contain letters, numbers, underscores, and hyphens'),
   password: z.string().min(8).max(100),
-  displayName: z.string().min(1).max(100).optional(),
-  email: z.string().email().nullable().optional(),
+  displayName: optionalDisplayName,
+  email: optionalEmail,
   role: z.enum(userRoles).default('user').optional(),
   isActive: z.boolean().default(true).optional(),
 });
@@ -31,8 +40,8 @@ export const updateUserSchema = z.object({
     .regex(usernameRegex, 'Username can only contain letters, numbers, underscores, and hyphens')
     .optional(),
   password: z.string().min(8).max(100).optional(),
-  displayName: z.string().min(1).max(100).optional(),
-  email: z.string().email().nullable().optional(),
+  displayName: optionalDisplayName,
+  email: optionalEmail,
   role: z.enum(userRoles).optional(),
   isActive: z.boolean().optional(),
 });
