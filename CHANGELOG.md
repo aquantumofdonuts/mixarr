@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v3.0.2]
+
+- ListenBrainz treats expected empty recommendations and statistics as no data and identifies Mixarr in requests. The unified image uses MariaDB's current command names. Both fixes were contributed by @kris-anderson in #111 and #112.
+- ListenBrainz Radio uses the configured connection token. Admins can save global settings and create users with blank optional fields. Members can reach their Connections page from desktop and mobile navigation. Reported by @MarcLeLimantour in #113 through #116.
+- Jellyfin uses the MediaBrowser authorization header identified by @partofthecurse in #87.
+- Single Deezer playlist subscriptions accept a public playlist ID or full URL without OAuth, as proposed by @Feelisreal in #41.
+- Each subscription can run on a selected weekday at midnight UTC. Requested by @darkknight7777777 in #10 and confirmed by @Metigoth.
+
+[Release notes and upgrade instructions](docs/releases/v3.0.2.md)
+
+---
+
 ## [v3.0.1] - 2026-11-17
 
 A patch release with four community fixes from [@kris-anderson](https://github.com/kris-anderson). No database migrations or API breaking changes.
