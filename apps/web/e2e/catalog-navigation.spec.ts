@@ -17,7 +17,8 @@ for (const role of ['admin', 'user'] as const) {
           const drawer = page.getByRole('dialog', { name: 'Mixarr navigation' });
           await expect(drawer).toBeVisible();
           await expect(drawer.getByRole('link', { name: 'Subscriptions', exact: true })).toBeVisible();
-          await expect(drawer.getByRole('link', { name: 'Connections', exact: true })).toHaveCount(role === 'admin' ? 1 : 0);
+          await expect(drawer.getByRole('link', { name: 'Connections', exact: true })).toBeVisible();
+          await expect(drawer.getByRole('link', { name: 'Users', exact: true })).toHaveCount(role === 'admin' ? 1 : 0);
           await expect(drawer.getByRole('link', { name: 'Search', exact: true })).toHaveAttribute('aria-current', 'page');
           expect(await drawer.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
           await page.screenshot({ path: `${evidence}/${role}-${width}-drawer.png`, animations: 'disabled' });
@@ -33,7 +34,8 @@ for (const role of ['admin', 'user'] as const) {
         } else {
           await expect(page.getByRole('link', { name: 'Search', exact: true })).toBeVisible();
           await expect(menu).toBeHidden();
-          await expect(page.getByRole('link', { name: 'Connections', exact: true })).toHaveCount(role === 'admin' ? 1 : 0);
+          await expect(page.getByRole('link', { name: 'Connections', exact: true })).toBeVisible();
+          await expect(page.getByRole('link', { name: 'Users', exact: true })).toHaveCount(role === 'admin' ? 1 : 0);
           const alignment = await page.evaluate(() => {
             const brand = document.querySelector('aside > div')!.getBoundingClientRect();
             const topbar = document.querySelector('[data-catalog-topbar]')!.getBoundingClientRect();

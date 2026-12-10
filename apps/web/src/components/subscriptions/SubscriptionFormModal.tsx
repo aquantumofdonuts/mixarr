@@ -744,7 +744,7 @@ export function SubscriptionFormModal({
           {form.type === 'deezer_playlist' && (
             <div>
               <label className="text-sm font-medium" htmlFor="sub-playlist-id">
-                Playlist ID
+                Playlist ID or URL
                 {REQUIRED_FIELDS[form.type]?.some((r) => r.field === 'playlistId') && (
                   <span className="text-destructive ml-1">*</span>
                 )}
@@ -754,7 +754,7 @@ export function SubscriptionFormModal({
                 {...errorProps('playlistId')}
                 value={form.playlistId}
                 onChange={(e) => setForm({ ...form, playlistId: e.target.value })}
-                placeholder="Deezer playlist ID"
+                placeholder="https://www.deezer.com/playlist/12345"
               />
               {validationErrors.playlistId && (
                 <p id="sub-error-playlistId" className="text-xs text-destructive mt-1">{validationErrors.playlistId}</p>

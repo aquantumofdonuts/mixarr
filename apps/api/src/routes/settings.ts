@@ -179,25 +179,6 @@ settingsRouter.put(
   },
 );
 
-// Update user setting (must come after /preferences to avoid shadowing)
-settingsRouter.put('/:key', validateParams(userSettingKeySchema), async (req, res) => {
-  const { key } = req.params;
-  try {
-    const { value } = req.body;
-    
-    await SettingsService.setUserSetting(req.user!.id, key, value);
-    
-    res.json({ success: true });
-  } catch (error) {
-    logger.error('Failed to update setting', {
-      error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
-      context: { key },
-    });
-    res.status(500).json({ error: 'Failed to update setting' });
-  }
-});
-
 // Admin: Get global settings
 settingsRouter.get('/global', requireAdmin, async (_req, res) => {
   try {
@@ -250,3 +231,21 @@ settingsRouter.put('/global/:key', requireAdmin, validateParams(globalSettingKey
   }
 });
 
+// Register the user-key catch-all after all named settings routes.
+settingsRouter.put('/:key', validateParams(userSettingKeySchema), async (req, res) => {
+  const { key } = req.params;
+  try {
+    const { value } = req.body;
+
+    await SettingsService.setUserSetting(req.user!.id, key, value);
+
+    res.json({ success: true });
+  } catch (error) {
+    logger.error('Failed to update setting', {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      context: { key },
+    });
+    res.status(500).json({ error: 'Failed to update setting' });
+  }
+});
