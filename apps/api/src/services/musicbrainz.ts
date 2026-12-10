@@ -17,8 +17,9 @@ const RETRYABLE_STATUSES = new Set([429, 503]);
 const MAX_RETRIES = 3;
 const RETRY_BASE_DELAY_MS = 1_000;
 const RETRY_JITTER_MS = 500;
-// A longer Retry-After is treated as an outage: fail now instead of holding the caller.
-const MAX_RETRY_AFTER_MS = 30_000;
+// Total time one lookup may spend waiting between retries. When the next wait
+// would go past it, the lookup fails instead of holding an interactive caller.
+const RETRY_WAIT_BUDGET_MS = 30_000;
 
 const logger = createLogger('MusicBrainz');
 
@@ -31,15 +32,12 @@ function parseRetryAfter(value: string | null): number | null {
 
 /**
  * Delay before retry number `retry` (1-based): exponential backoff plus jitter,
- * or the server's Retry-After when that is longer. Returns null when
- * Retry-After exceeds MAX_RETRY_AFTER_MS.
+ * or the server's Retry-After when that is longer.
  */
-function retryDelayMs(retry: number, retryAfter: string | null): number | null {
+function retryDelayMs(retry: number, retryAfter: string | null): number {
   const backoff = RETRY_BASE_DELAY_MS * 2 ** (retry - 1) + Math.random() * RETRY_JITTER_MS;
   const requested = parseRetryAfter(retryAfter);
-  if (requested === null) return backoff;
-  if (requested > MAX_RETRY_AFTER_MS) return null;
-  return Math.max(backoff, requested);
+  return requested === null ? backoff : Math.max(backoff, requested);
 }
 
 interface MusicBrainzArtist {
@@ -151,6 +149,7 @@ export class MusicBrainzService {
   private userAgent = 'Mixarr/2.0.0 (https://github.com/aquantumofdonuts/mixarr)';
 
   private async request<T>(endpoint: string): Promise<T> {
+    let waited = 0;
     for (let retry = 0; ; retry++) {
       // Every attempt, retries included, takes a rate-limit token.
       await rateLimit('musicbrainz');
@@ -170,13 +169,14 @@ export class MusicBrainzService {
       const wait = RETRYABLE_STATUSES.has(response.status) && retry < MAX_RETRIES
         ? retryDelayMs(retry + 1, response.headers.get('retry-after'))
         : null;
-      if (wait === null) {
+      if (wait === null || waited + wait > RETRY_WAIT_BUDGET_MS) {
         throw new Error(`MusicBrainz API error: ${response.status} ${response.statusText}`);
       }
 
       await response.body?.cancel().catch(() => undefined);
       logger.debug(`MusicBrainz ${response.status} for ${endpoint}; retry ${retry + 1}/${MAX_RETRIES} in ${Math.round(wait)}ms`);
       await delay(wait);
+      waited += wait;
     }
   }
 

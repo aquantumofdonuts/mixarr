@@ -299,6 +299,32 @@ describe('MusicBrainzService', () => {
       expect(delay).not.toHaveBeenCalled();
     });
 
+    it('fails when repeated Retry-After waits would exceed the 30-second budget', async () => {
+      const fetchMock = mockReplies(
+        reply(503, {}, { 'Retry-After': '30' }),
+        reply(503, {}, { 'Retry-After': '30' }),
+        reply(503, {}, { 'Retry-After': '30' }),
+        reply(200, found),
+      );
+
+      await expect(service.searchArtist('Artist')).rejects.toThrow('MusicBrainz API error: 503');
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(vi.mocked(delay).mock.calls.map(c => c[0])).toEqual([30000]);
+    });
+
+    it('counts backoff waits toward the budget', async () => {
+      const fetchMock = mockReplies(
+        reply(503, {}, { 'Retry-After': '20' }),
+        reply(503, {}, { 'Retry-After': '8' }),
+        reply(503),
+        reply(200, found),
+      );
+
+      await expect(service.searchArtist('Artist')).rejects.toThrow('MusicBrainz API error: 503');
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(vi.mocked(delay).mock.calls.map(c => c[0])).toEqual([20000, 8000]);
+    });
+
     it('does not retry other errors', async () => {
       const fetchMock = mockReplies(reply(400));
 
