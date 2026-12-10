@@ -43,7 +43,7 @@ test.describe('member navigation', () => {
     await page.getByRole('button', { name: 'Open menu' }).click();
     await expect(page.getByRole('link', { name: 'Subscriptions', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Settings', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Connections', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Connections', exact: true })).toBeVisible();
   });
 });
 

@@ -287,15 +287,15 @@ const listenbrainzPlaylist: SubscriptionStrategy = {
   },
 };
 
-/** listenbrainz_radio – artist radio (public endpoint, no auth required). */
+/** listenbrainz_radio – artist radio using the configured connection token. */
 const listenbrainzRadio: SubscriptionStrategy = {
   async execute(context) {
     if (!context.config.seedMbid) throw new Error('Seed artist MBID is required for ListenBrainz radio subscription.');
 
     const conn = context.connections.get('listenbrainz');
     const lbConfig = conn?.config;
-    const lbUsername = (lbConfig && isListenBrainzConfig(lbConfig)) ? lbConfig.username : 'anonymous';
-    const listenbrainz = new ListenBrainzService(lbUsername, undefined, undefined, getListenBrainzBaseUrl(context));
+    const config = isListenBrainzConfig(lbConfig) ? lbConfig : undefined;
+    const listenbrainz = new ListenBrainzService(config?.username ?? 'anonymous', config?.token, undefined, config?.url);
     const mode = context.config.mode || 'medium';
     const limit = context.config.limit || 50;
 

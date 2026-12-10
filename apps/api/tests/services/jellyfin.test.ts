@@ -77,6 +77,9 @@ describe('JellyfinService', () => {
         jellyfinApiKey: 'valid-key',
       });
 
+      expect(global.fetch).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
+        headers: { Authorization: 'MediaBrowser Token="valid-key"' },
+      }));
       expect(users).toHaveLength(2);
       expect(users[0]).toEqual({ userId: 'user-1', username: 'Alice', isAdmin: true });
       expect(users[1]).toEqual({ userId: 'user-2', username: 'Bob', isAdmin: false });

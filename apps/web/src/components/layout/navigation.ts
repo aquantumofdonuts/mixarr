@@ -40,6 +40,7 @@ const navGroups: NavGroup[] = [
     items: [
       { href: '/subscriptions', label: 'Subscriptions', icon: TrendingUp },
       { href: '/queue', label: 'Review Queue', icon: ListChecks },
+      { href: '/connections', label: 'Connections', icon: Plug },
       { href: '/downloads', label: 'Downloads', icon: Download },
     ],
   },
@@ -47,7 +48,6 @@ const navGroups: NavGroup[] = [
     label: 'System',
     adminOnly: true,
     items: [
-      { href: '/connections', label: 'Connections', icon: Plug },
       { href: '/library', label: 'Library', icon: Library },
       { href: '/jobs', label: 'Jobs', icon: Layers },
       { href: '/logs', label: 'Logs', icon: FileText },

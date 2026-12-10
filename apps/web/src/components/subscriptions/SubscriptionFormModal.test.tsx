@@ -5,6 +5,16 @@ import type { Subscription } from './SubscriptionCard';
 
 const base: Subscription = { id: 11, userId: 7, name: 'Night discoveries', type: 'spotify_playlist', config: { limit: 10 }, schedule: '', resultHandling: 'preview', isActive: true, lastRun: null, lastRunStatus: null, lastRunCount: null, nextRun: null };
 describe('subscription form validation', () => {
+  it('saves the selected weekday as a per-subscription schedule', () => {
+    const save = vi.fn();
+    render(<SubscriptionFormModal isOpen onClose={vi.fn()} editingSubscription={{ ...base, type: 'listenbrainz_top', schedule: '0 0 * * 0' }} presets={[]} hasLidarr onSave={save} />);
+    const schedule = screen.getByLabelText('Schedule');
+    expect(schedule).toHaveValue('0 0 * * 0');
+    fireEvent.change(schedule, { target: { value: '0 0 * * 1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ schedule: '0 0 * * 1' }));
+  });
+
   it('renders a required editable category input before attempting to save', () => {
     render(<SubscriptionFormModal isOpen onClose={vi.fn()} editingSubscription={{ ...base, type: 'spotify_category' }} presets={[]} hasLidarr onSave={vi.fn()} />);
     const category = screen.getByLabelText(/Category/);
@@ -23,7 +33,7 @@ describe('subscription form validation', () => {
   it.each([
     ['lastfm_tag', 'sub-tag', 'Tag'], ['lastfm_tag_albums', 'sub-tag', 'Tag'],
     ['lastfm_tag_similar', 'sub-tag', 'Tag'], ['tidal_playlist', 'sub-playlist-id', 'Playlist ID'],
-    ['deezer_playlist', 'sub-playlist-id', 'Playlist ID'], ['spotify_public_playlist', 'sub-playlist-url', 'Playlist URL'],
+    ['deezer_playlist', 'sub-playlist-id', 'Playlist ID or URL'], ['spotify_public_playlist', 'sub-playlist-url', 'Playlist URL'],
     ['listenbrainz_playlist', 'sub-lb-playlist-id', 'Playlist ID'], ['discogs_label', 'sub-label-id', 'Label ID'],
     ['discogs_style', 'sub-discogs-style', 'Style'], ['bandcamp_tag', 'sub-bandcamp-tag', 'Tag'],
     ['bandcamp_new', 'sub-bandcamp-tag', 'Tag'],
