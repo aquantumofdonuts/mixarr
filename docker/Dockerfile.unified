@@ -125,8 +125,6 @@ port 6379
 dir /data/redis
 appendonly yes
 appendfilename "appendonly.aof"
-# Redis loads only the AOF at startup, so the periodic RDB snapshots are unused
-save ""
 loglevel warning
 EOF
 
