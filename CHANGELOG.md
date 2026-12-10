@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [v3.0.2]
+## [v3.0.2] - 2026-12-10
 
 - ListenBrainz treats expected empty recommendations and statistics as no data and identifies Mixarr in requests. The unified image uses MariaDB's current command names. Both fixes were contributed by @kris-anderson in #111 and #112.
 - ListenBrainz Radio uses the configured connection token. Admins can save global settings and create users with blank optional fields. Members can reach their Connections page from desktop and mobile navigation. Reported by @MarcLeLimantour in #113 through #116.
