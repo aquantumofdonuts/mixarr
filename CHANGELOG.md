@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [v3.0.3]
+## [v3.0.3] - 2026-12-11
 
 - MusicBrainz retries temporary 429 and 503 responses with backoff and a 30-second cumulative retry-wait budget. Contributed by @kris-anderson in #123.
 - The Redis bundled in the unified image logs warnings and errors. Redis still takes snapshots and writes its append-only log. Contributed by @kris-anderson in #122.
