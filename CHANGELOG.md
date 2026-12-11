@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v3.0.3]
+
+- MusicBrainz retries temporary 429 and 503 responses with backoff and a 30-second cumulative retry-wait budget. Contributed by @kris-anderson in #123.
+- The Redis bundled in the unified image logs warnings and errors. Redis still takes snapshots and writes its append-only log. Contributed by @kris-anderson in #122.
+
+[Release notes and upgrade instructions](docs/releases/v3.0.3.md)
+
+---
+
 ## [v3.0.2] - 2026-12-10
 
 - ListenBrainz treats expected empty recommendations and statistics as no data and identifies Mixarr in requests. The unified image uses MariaDB's current command names. Both fixes were contributed by @kris-anderson in #111 and #112.
