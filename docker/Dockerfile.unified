@@ -125,6 +125,7 @@ port 6379
 dir /data/redis
 appendonly yes
 appendfilename "appendonly.aof"
+loglevel warning
 EOF
 
 # -----------------------------------------------------------------------------
