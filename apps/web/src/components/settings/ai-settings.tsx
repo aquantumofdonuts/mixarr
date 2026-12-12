@@ -194,10 +194,9 @@ export function AISettings() {
                   type="text"
                   value={openaiModel}
                   onChange={(e) => setOpenaiModel(e.target.value)}
-                  placeholder="gpt-4o-mini (default)"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Model name varies by provider (e.g., llama3.2, mistral, gpt-4o)
+                  Native OpenAI uses gpt-6-luna when left empty. For a custom provider, enter its model name (e.g., llama3.2 for Ollama).
                 </p>
               </div>
 
