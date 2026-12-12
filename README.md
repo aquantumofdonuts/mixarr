@@ -231,12 +231,14 @@ Mixarr supports any OpenAI-compatible API endpoint, plus native Anthropic and Go
 
 | Provider | Base URL | Model Example |
 |----------|----------|---------------|
-| OpenAI (default) | _(leave empty)_ | `gpt-4o-mini` |
+| OpenAI (default) | _(leave empty)_ | `gpt-6-luna` _(default if unset)_ |
 | Anthropic | _(leave empty, select Anthropic provider)_ | `claude-sonnet-4-20250514` |
 | Google Gemini | _(leave empty, select Gemini provider)_ | `gemini-2.0-flash` |
 | Ollama | `http://localhost:11434/v1` | `llama3.2` |
 | LiteLLM | `http://localhost:4000/v1` | `gpt-4` |
 | OpenRouter | `https://openrouter.ai/api/v1` | `meta-llama/llama-3-8b` |
+
+The default changes only for the native OpenAI endpoint. Existing model selections are not rewritten. If you use a custom endpoint, set its model explicitly.
 
 **Note**: For local Ollama, no API key is required.
 

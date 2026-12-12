@@ -3,7 +3,7 @@
  * Tests for the AIService including searchByPrompt functionality
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Store mock functions for later access
 const mockOpenAICreate = vi.fn();
@@ -18,15 +18,15 @@ vi.mock('../../src/lib/db.js', () => ({
   },
 }));
 
-// Mock OpenAI - use a proper class mock
-vi.mock('openai', () => {
+// Keep the SDK's base URL resolution but intercept all completion calls.
+vi.mock('openai', async (importOriginal) => {
+  const { default: OpenAI } = await importOriginal<typeof import('openai')>();
   return {
-    default: class MockOpenAI {
-      chat = {
-        completions: {
-          create: mockOpenAICreate,
-        },
-      };
+    default: class MockOpenAI extends OpenAI {
+      constructor(options: ConstructorParameters<typeof OpenAI>[0]) {
+        super(options);
+        this.chat.completions.create = mockOpenAICreate;
+      }
     },
   };
 });
@@ -48,6 +48,61 @@ import prisma from '../../src/lib/db.js';
 describe('AIService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv('OPENAI_BASE_URL', undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  describe('OpenAI request parameters', () => {
+    it.each([
+      { name: 'implicit OpenAI', baseURL: null, model: null, useLuna: true },
+      { name: 'explicit OpenAI URL', baseURL: 'https://api.openai.com/v1/', model: null, useLuna: true },
+      { name: 'explicit Luna on OpenAI', baseURL: null, model: 'gpt-6-luna', useLuna: true },
+      { name: 'explicit legacy OpenAI pin', baseURL: null, model: 'gpt-4o-mini', useLuna: false },
+      { name: 'gateway default', baseURL: 'https://gateway.example/v1', model: null, useLuna: false },
+      { name: 'gateway pin', baseURL: 'https://gateway.example/v1', model: 'gpt-6-luna', useLuna: false },
+      { name: 'SDK environment gateway', baseURL: null, envURL: 'https://gateway.example/v1', model: null, useLuna: false },
+    ])('preserves provider compatibility for $name', async ({ baseURL, envURL, model, useLuna }) => {
+      vi.stubEnv('OPENAI_BASE_URL', envURL);
+      vi.mocked(prisma.aISettings.findFirst).mockResolvedValue({
+        id: 1,
+        openaiApiKey: 'test-key',
+        openaiEnabled: true,
+        openaiStrategy: 'similar',
+        openaiBaseUrl: baseURL,
+        openaiModel: model,
+        anthropicApiKey: null,
+        anthropicEnabled: false,
+        anthropicStrategy: 'similar',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      mockOpenAICreate.mockResolvedValue({
+        choices: [{ message: { content: '["Test Artist"]' } }],
+      });
+
+      const service = new AIService();
+      expect((await service.getRecommendations(['Miles Davis']))[0]?.name).toBe('Test Artist');
+      expect((await service.searchByPrompt('jazz fusion')).artists).toEqual(['Test Artist']);
+
+      expect(mockOpenAICreate).toHaveBeenCalledTimes(2);
+      for (const [args] of mockOpenAICreate.mock.calls) {
+        if (useLuna) {
+          expect(args).toMatchObject({
+            model: 'gpt-6-luna',
+            max_completion_tokens: 1024,
+            reasoning_effort: 'low',
+          });
+          expect(args).not.toHaveProperty('max_tokens');
+        } else {
+          expect(args).toMatchObject({ model: model ?? 'gpt-4o-mini', max_tokens: 500 });
+          expect(args).not.toHaveProperty('max_completion_tokens');
+          expect(args).not.toHaveProperty('reasoning_effort');
+        }
+      }
+    });
   });
 
   describe('searchByPrompt', () => {
@@ -193,33 +248,6 @@ describe('AIService', () => {
       expect(mockOpenAICreate).toHaveBeenCalled();
       const callArgs = mockOpenAICreate.mock.calls[0][0];
       expect(callArgs.model).toBe('gpt-4o');
-    });
-
-    it('should use default model when not configured', async () => {
-      vi.mocked(prisma.aISettings.findFirst).mockResolvedValue({
-        id: 1,
-        openaiApiKey: 'test-key',
-        openaiEnabled: true,
-        openaiStrategy: 'similar',
-        openaiBaseUrl: null,
-        openaiModel: null,
-        anthropicApiKey: null,
-        anthropicEnabled: false,
-        anthropicStrategy: 'similar',
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-
-      mockOpenAICreate.mockResolvedValue({
-        choices: [{ message: { content: '["Test Artist"]' } }],
-      });
-
-      const service = new AIService();
-      await service.searchByPrompt('jazz fusion');
-
-      expect(mockOpenAICreate).toHaveBeenCalled();
-      const callArgs = mockOpenAICreate.mock.calls[0][0];
-      expect(callArgs.model).toBe('gpt-4o-mini');
     });
 
     it('should work with custom base URL and no API key (Ollama mode)', async () => {
