@@ -31,7 +31,9 @@ interface AISettings {
   anthropicStrategy: AIStrategy;
 }
 
-const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini';
+const NATIVE_OPENAI_URL = 'https://api.openai.com/v1';
+const DEFAULT_NATIVE_OPENAI_MODEL = 'gpt-6-luna';
+const DEFAULT_COMPATIBLE_MODEL = 'gpt-4o-mini';
 // claude-3-haiku-20240307 was retired on 2026-04-19; keep the same (Haiku) tier.
 const DEFAULT_ANTHROPIC_MODEL = 'claude-haiku-5-5';
 // Chat completions send no `temperature`: Claude 4.7+ models behind Anthropic's
@@ -93,6 +95,18 @@ export class AIService {
     }
 
     return this.settings;
+  }
+
+  private getOpenAIModelParams() {
+    // Use the actual client URL, which also accounts for OPENAI_BASE_URL.
+    const isNative = this.openaiClient?.baseURL.replace(/\/$/, '') === NATIVE_OPENAI_URL;
+    const model = this.settings?.openaiModel || (isNative ? DEFAULT_NATIVE_OPENAI_MODEL : DEFAULT_COMPATIBLE_MODEL);
+
+    if (isNative && model === DEFAULT_NATIVE_OPENAI_MODEL) {
+      // Leave room for reasoning tokens without changing custom gateway requests.
+      return { model, max_completion_tokens: 1024, reasoning_effort: 'low' as const };
+    }
+    return { model, max_tokens: 500 };
   }
 
   /**
@@ -173,9 +187,8 @@ Return ONLY a JSON array of artist names, nothing else. Format:
 Return at least 5 unique artists total, maximum 10.`;
 
     try {
-      const model = this.settings?.openaiModel || DEFAULT_OPENAI_MODEL;
       const response = await this.openaiClient.chat.completions.create({
-        model,
+        ...this.getOpenAIModelParams(),
         messages: [
           {
             role: 'system',
@@ -183,7 +196,6 @@ Return at least 5 unique artists total, maximum 10.`;
           },
           { role: 'user', content: prompt },
         ],
-        max_tokens: 500,
       });
 
       const content = response.choices[0]?.message?.content || '[]';
@@ -308,9 +320,8 @@ Return ONLY a JSON array of artist names, nothing else. Format:
     // Try OpenAI if enabled
     if (this.settings.openaiEnabled && this.openaiClient) {
       try {
-        const model = this.settings.openaiModel || DEFAULT_OPENAI_MODEL;
         const response = await this.openaiClient.chat.completions.create({
-          model,
+          ...this.getOpenAIModelParams(),
           messages: [
             {
               role: 'system',
@@ -318,7 +329,6 @@ Return ONLY a JSON array of artist names, nothing else. Format:
             },
             { role: 'user', content: searchPrompt },
           ],
-          max_tokens: 500,
         });
 
         const content = response.choices[0]?.message?.content || '[]';
